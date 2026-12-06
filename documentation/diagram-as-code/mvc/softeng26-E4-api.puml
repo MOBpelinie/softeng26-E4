@@ -1,0 +1,40 @@
+@startuml
+title RESTful API Specification Diagram (MVC) - Solar & Green Energy Estimator
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Web Views\n(Desktop & Mobile)" as Web
+actor "CLI Client" as CLI
+
+package "FastAPI RESTful API (/api)" {
+
+  package "UC1: Simulations" {
+    usecase "POST /api/simulations\n--\nRequest: {city|lat, lon, peak_power_kwp,\ntilt_deg, azimuth_deg, system_loss_pct}\nResponse: 201 Created (YieldSimulation + 7d Forecast)\nErrors: 400 Invalid Input, 503 External API Error" as UC1_EP
+  }
+
+  package "UC2: Scenario Comparisons" {
+    usecase "POST /api/comparisons\n--\nRequest: {scenario_a, scenario_b,\nelectricity_tariff_eur, install_cost_eur}\nResponse: 201 Created (ScenarioComparison KPIs)\nErrors: 400 Invalid Input, 503 External API Error" as UC2_EP
+  }
+
+  package "UC3: Saved Solar Systems & Alerts" {
+    usecase "GET /api/systems\n--\nResponse: 200 OK (List<SolarSystem>)" as UC3_GET
+    usecase "POST /api/systems\n--\nRequest: {name, location, pv_params}\nResponse: 201 Created (SolarSystem)\nErrors: 400 Validation Error" as UC3_POST
+    usecase "PUT /api/systems/{id}\n--\nRequest: {name, pv_params, tariff, cost}\nResponse: 200 OK (Updated SolarSystem)\nErrors: 404 Not Found, 400 Validation Error" as UC3_PUT
+    usecase "DELETE /api/systems/{id}\n--\nResponse: 204 No Content\nErrors: 404 Not Found" as UC3_DEL
+    usecase "GET /api/systems/{id}/alerts\n--\nResponse: 200 OK (List<WeatherAlert>)\nErrors: 404 Not Found, 503 Forecast Unavailable" as UC3_ALERTS
+  }
+}
+
+Web --> UC1_EP : JSON / HTTPS
+Web --> UC2_EP : JSON / HTTPS
+Web --> UC3_GET : JSON / HTTPS
+Web --> UC3_POST : JSON / HTTPS
+Web --> UC3_PUT : JSON / HTTPS
+Web --> UC3_DEL : JSON / HTTPS
+Web --> UC3_ALERTS : JSON / HTTPS
+
+CLI --> UC1_EP : JSON / HTTP
+CLI --> UC2_EP : JSON / HTTP
+CLI --> UC3_GET : JSON / HTTP
+CLI --> UC3_ALERTS : JSON / HTTP
+@enduml

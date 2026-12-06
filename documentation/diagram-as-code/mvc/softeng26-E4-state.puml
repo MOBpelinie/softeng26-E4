@@ -1,0 +1,29 @@
+@startuml
+title UML State Diagram (MVC) - SolarSystem & WeatherAlert Lifecycle
+
+[*] --> Draft : User enters PV parameters
+
+state "SolarSystem Lifecycle" as SysLifecycle {
+  Draft --> Validating : Submit configuration
+  Validating --> Draft : Invalid bounds (400 Bad Request)
+  Validating --> Simulating : Parameters valid
+  Simulating --> Active : PVGIS & Open-Meteo data stored
+  Active --> Updating : PUT /api/systems/{id}
+  Updating --> Simulating : Recalculate yield
+  Active --> AlertTriggered : Severe 48h forecast detected
+  AlertTriggered --> Active : Weather conditions normalize
+  Active --> Deleted : DELETE /api/systems/{id}
+  AlertTriggered --> Deleted : DELETE /api/systems/{id}
+}
+
+state "WeatherAlert Lifecycle" as AlertLifecycle {
+  [*] --> Evaluating : Check 48h Open-Meteo forecast
+  Evaluating --> Normal : Clouds <= 85% & Wind <= 60 km/h
+  Evaluating --> WarningActive : Threshold exceeded (>50% yield drop)
+  WarningActive --> Resolved : Subsequent forecast clears threshold
+  Normal --> [*]
+  Resolved --> [*]
+}
+
+Deleted --> [*]
+@enduml

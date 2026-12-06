@@ -1,0 +1,46 @@
+@startuml
+title UML Activity Diagram (MVC) - UC1, UC2 & UC3 Workflows
+
+start
+:User opens Web View (Desktop/Mobile) or runs CLI command;
+
+switch (Select Use Case)
+case (UC1: Calculate Solar Yield & 7-Day Forecast)
+  :Input location (city/coords) & PV parameters (kWp, tilt, azimuth, loss);
+  :Controller validates input payload;
+  if (Valid parameters?) then (yes)
+    if (City name provided?) then (yes)
+      :Query Open-Meteo Geocoding API;
+    endif
+    fork
+      :Fetch monthly/annual yield from PVGIS API;
+    fork again
+      :Fetch 7-day forecast from Open-Meteo API;
+    end fork
+    :Model computes adjusted yield & savings;
+    :Render yield charts & 7-day forecast in View;
+  else (no)
+    :Return HTTP 400 validation error to View;
+  endif
+
+case (UC2: Compare Solar Scenarios)
+  :Input Scenario A & Scenario B parameters + tariff & install cost;
+  :Controller invokes simulation model for both scenarios;
+  :Compute KPIs (delta kWh, delta savings EUR, payback period);
+  :Persist ScenarioComparison record in PostgreSQL;
+  :Render side-by-side comparison table in View;
+
+case (UC3: Manage Saved Systems & Alerts)
+  :Request CRUD action on SolarSystem (Create/Read/Update/Delete);
+  :Controller updates SolarSystem & Location models in PostgreSQL;
+  if (Action is Inspect / Check Alerts?) then (yes)
+    :Evaluate 48h WeatherForecast thresholds (wind > 60 km/h or clouds > 85%);
+    if (Threshold exceeded?) then (yes)
+      :Create/Activate WeatherAlert record;
+    endif
+  endif
+  :Render updated portfolio & active alerts in View;
+endswitch
+
+stop
+@enduml

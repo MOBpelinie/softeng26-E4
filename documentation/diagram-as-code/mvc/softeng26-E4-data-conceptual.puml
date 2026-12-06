@@ -1,0 +1,87 @@
+@startuml
+title Conceptual Data Model (MVC) - Solar & Green Energy Estimator
+hide circle
+skinparam linetype ortho
+
+entity "Location" as loc {
+  * location_id : UUID <<PK>>
+  --
+  * city_name : VARCHAR
+  * country : VARCHAR
+  * latitude : FLOAT
+  * longitude : FLOAT
+  elevation : FLOAT
+}
+
+entity "SolarSystem" as sys {
+  * system_id : UUID <<PK>>
+  --
+  * location_id : UUID <<FK>>
+  * name : VARCHAR
+  * peak_power_kwp : FLOAT
+  * tilt_deg : FLOAT
+  * azimuth_deg : FLOAT
+  * system_loss_pct : FLOAT
+  electricity_tariff_eur : FLOAT
+  install_cost_eur : FLOAT
+  * status : VARCHAR
+  * created_at : TIMESTAMP
+  updated_at : TIMESTAMP
+}
+
+entity "YieldSimulation" as sim {
+  * simulation_id : UUID <<PK>>
+  --
+  * system_id : UUID <<FK>>
+  * annual_yield_kwh : FLOAT
+  * monthly_yield_json : JSONB
+  * specific_yield_kwh_kwp : FLOAT
+  * annual_savings_eur : FLOAT
+  payback_years : FLOAT
+  * simulated_at : TIMESTAMP
+}
+
+entity "WeatherForecast" as wf {
+  * forecast_id : UUID <<PK>>
+  --
+  * location_id : UUID <<FK>>
+  * forecast_date : DATE
+  * avg_cloud_cover_pct : FLOAT
+  * shortwave_radiation_wm2 : FLOAT
+  * max_temp_c : FLOAT
+  * max_wind_kmh : FLOAT
+  * fetched_at : TIMESTAMP
+}
+
+entity "WeatherAlert" as alert {
+  * alert_id : UUID <<PK>>
+  --
+  * system_id : UUID <<FK>>
+  * forecast_id : UUID <<FK>>
+  * severity : VARCHAR
+  * expected_loss_pct : FLOAT
+  * message : TEXT
+  * is_active : BOOLEAN
+  * triggered_at : TIMESTAMP
+}
+
+entity "ScenarioComparison" as comp {
+  * comparison_id : UUID <<PK>>
+  --
+  * simulation_a_id : UUID <<FK>>
+  * simulation_b_id : UUID <<FK>>
+  * delta_annual_kwh : FLOAT
+  * delta_savings_eur : FLOAT
+  * delta_payback_years : FLOAT
+  * recommended_label : VARCHAR
+  * created_at : TIMESTAMP
+}
+
+loc ||--o{ sys : "hosts"
+loc ||--o{ wf : "has forecast"
+sys ||--o{ sim : "generates"
+sys ||--o{ alert : "monitors"
+wf ||--o{ alert : "triggers"
+sim ||--o{ comp : "scenario A"
+sim ||--o{ comp : "scenario B"
+@enduml

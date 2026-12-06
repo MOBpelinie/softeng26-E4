@@ -1,0 +1,155 @@
+@startuml
+title UML Class Diagram - Model-View-Controller (MVC) Architecture
+skinparam packageStyle rectangle
+
+package "Models (Domain & Persistence - PostgreSQL)" {
+  class Location {
+    +location_id: UUID
+    +city_name: String
+    +country: String
+    +latitude: Float
+    +longitude: Float
+    +elevation: Float
+    +save(): void
+  }
+
+  class SolarSystem {
+    +system_id: UUID
+    +name: String
+    +peak_power_kwp: Float
+    +tilt_deg: Float
+    +azimuth_deg: Float
+    +system_loss_pct: Float
+    +electricity_tariff_eur: Float
+    +install_cost_eur: Float
+    +status: String
+    +calculateMetrics(): YieldSimulation
+  }
+
+  class YieldSimulation {
+    +simulation_id: UUID
+    +annual_yield_kwh: Float
+    +monthly_yield_json: Dict
+    +specific_yield_kwh_kwp: Float
+    +annual_savings_eur: Float
+    +payback_years: Float
+    +simulated_at: DateTime
+  }
+
+  class WeatherForecast {
+    +forecast_id: UUID
+    +forecast_date: Date
+    +avg_cloud_cover_pct: Float
+    +shortwave_radiation_wm2: Float
+    +max_temp_c: Float
+    +max_wind_kmh: Float
+  }
+
+  class WeatherAlert {
+    +alert_id: UUID
+    +severity: String
+    +expected_loss_pct: Float
+    +message: String
+    +is_active: Boolean
+    +evaluate(forecast: WeatherForecast): Boolean
+  }
+
+  class ScenarioComparison {
+    +comparison_id: UUID
+    +delta_annual_kwh: Float
+    +delta_savings_eur: Float
+    +delta_payback_years: Float
+    +recommended_label: String
+    +compare(simA: YieldSimulation, simB: YieldSimulation): void
+  }
+
+  Location "1" *-- "0..*" SolarSystem
+  Location "1" *-- "0..*" WeatherForecast
+  SolarSystem "1" *-- "0..*" YieldSimulation
+  SolarSystem "1" *-- "0..*" WeatherAlert
+  WeatherForecast "1" -- "0..*" WeatherAlert
+  ScenarioComparison --> YieldSimulation : compares A & B
+}
+
+package "ExternalClients" {
+  class PVGISClient {
+    -base_url: String
+    +getPVCalculation(lat: Float, lon: Float, kwp: Float, tilt: Float, azimuth: Float, loss: Float): Dict
+  }
+
+  class OpenMeteoClient {
+    -geocoding_url: String
+    -forecast_url: String
+    +geocodeCity(city: String): Location
+    +get7DayForecast(lat: Float, lon: Float): List<WeatherForecast>
+  }
+}
+
+package "Controllers (FastAPI REST Controllers)" {
+  class SimulationController {
+    +runSimulation(request: SimulationRequest): JSONResponse
+  }
+
+  class ComparisonController {
+    +compareScenarios(request: ComparisonRequest): JSONResponse
+  }
+
+  class SystemController {
+    +listSystems(): JSONResponse
+    +createSystem(request: SystemRequest): JSONResponse
+    +updateSystem(id: UUID, request: SystemRequest): JSONResponse
+    +deleteSystem(id: UUID): JSONResponse
+    +getSystemAlerts(id: UUID): JSONResponse
+  }
+}
+
+package "Views (Presentation Layer)" {
+  interface IView {
+    +renderSimulation(data: JSON): void
+    +renderComparison(data: JSON): void
+    +renderSystems(data: JSON): void
+    +renderError(err: JSON): void
+  }
+
+  class WebDesktopView {
+    +renderDashboardCharts(data: JSON): HTML
+    +renderSideBySideTable(data: JSON): HTML
+  }
+
+  class WebMobileView {
+    +renderCompactCards(data: JSON): HTML
+    +renderAlertBanner(alert: JSON): HTML
+  }
+
+  class CLIView {
+    +formatTerminalTable(data: JSON): String
+    +printJSON(data: JSON): void
+  }
+
+  IView <|.. WebDesktopView
+  IView <|.. WebMobileView
+  IView <|.. CLIView
+}
+
+SimulationController --> SolarSystem
+SimulationController --> YieldSimulation
+SimulationController --> PVGISClient
+SimulationController --> OpenMeteoClient
+
+ComparisonController --> ScenarioComparison
+ComparisonController --> YieldSimulation
+ComparisonController --> PVGISClient
+
+SystemController --> SolarSystem
+SystemController --> Location
+SystemController --> WeatherAlert
+SystemController --> OpenMeteoClient
+
+WebDesktopView ..> SimulationController : HTTP REST
+WebDesktopView ..> ComparisonController : HTTP REST
+WebDesktopView ..> SystemController : HTTP REST
+WebMobileView ..> SimulationController : HTTP REST
+WebMobileView ..> SystemController : HTTP REST
+CLIView ..> SimulationController : HTTP REST
+CLIView ..> SystemController : HTTP REST
+@enduml
