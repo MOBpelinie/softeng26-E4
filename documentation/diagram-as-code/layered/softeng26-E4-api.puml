@@ -1,0 +1,46 @@
+@startuml
+title REST API Architecture Diagram - Solar & Green Energy Estimator (Layered)
+
+left to right direction
+
+package "Clients" {
+  [Web Frontend\n(Desktop & Mobile)] as Web
+  [Python CLI Client] as CLI
+}
+
+package "FastAPI REST Endpoints (/api)" {
+  interface "POST /api/simulations" as EP_Sim
+  interface "POST /api/comparisons" as EP_Comp
+  interface "GET / POST /api/systems" as EP_SysList
+  interface "PUT / DELETE /api/systems/{id}" as EP_SysItem
+  interface "GET /api/systems/{id}/alerts" as EP_Alerts
+}
+
+package "Layered Backend" {
+  [Presentation Layer\n(FastAPI Routers + Pydantic)] as Routers
+  [Service Layer\n(Yield, Comparison, Alert Logic)] as Services
+  [Repository Layer\n(SQLAlchemy / PostgreSQL)] as Repos
+  [External Clients\n(PVGIS & Open-Meteo)] as Ext
+}
+
+Web --> EP_Sim : JSON {location, kwp, tilt, azimuth, loss}
+Web --> EP_Comp : JSON {scenarioA, scenarioB, tariff}
+Web --> EP_SysList : CRUD Saved Systems
+Web --> EP_SysItem : Update / Remove System
+Web --> EP_Alerts : Check 7-Day Risk Alerts
+
+CLI --> EP_Sim : JSON
+CLI --> EP_Comp : JSON
+CLI --> EP_SysList : JSON
+CLI --> EP_Alerts : JSON
+
+EP_Sim --> Routers : 201 Created / 400 / 404
+EP_Comp --> Routers : 200 OK / 400 / 503
+EP_SysList --> Routers : 200 OK / 201 Created
+EP_SysItem --> Routers : 200 OK / 204 / 404
+EP_Alerts --> Routers : 200 OK / 404
+
+Routers --> Services
+Services --> Repos
+Services --> Ext
+@enduml  
