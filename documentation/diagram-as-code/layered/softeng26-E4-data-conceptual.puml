@@ -1,1 +1,68 @@
+@startuml
+title Conceptual Data Model - Solar & Green Energy Estimator (Layered)
 
+entity "Location" as Loc {
+  * location_id : UUID
+  --
+  city_name : String
+  country : String
+  latitude : Float
+  longitude : Float
+}
+
+entity "SolarSystem" as Sys {
+  * system_id : UUID
+  --
+  name : String
+  peak_power_kwp : Float
+  tilt_angle : Float
+  azimuth_angle : Float
+  system_loss_pct : Float
+  is_saved : Boolean
+  created_at : DateTime
+}
+
+entity "YieldSimulation" as Sim {
+  * simulation_id : UUID
+  --
+  annual_kwh : Float
+  monthly_kwh_json : JSON
+  avg_daily_irradiation : Float
+  simulated_at : DateTime
+}
+
+entity "WeatherForecast" as Wx {
+  * forecast_id : UUID
+  --
+  forecast_date : Date
+  cloud_cover_pct : Float
+  wind_speed_kmh : Float
+  shortwave_radiation : Float
+  weather_code : Integer
+}
+
+entity "WeatherAlert" as Alert {
+  * alert_id : UUID
+  --
+  severity : String
+  alert_type : String
+  message : String
+  triggered_at : DateTime
+  is_active : Boolean
+}
+
+entity "ScenarioComparison" as Comp {
+  * comparison_id : UUID
+  --
+  tariff_eur_kwh : Float
+  annual_kwh_diff : Float
+  annual_savings_diff_eur : Float
+  created_at : DateTime
+}
+
+Loc ||--o{ Sys : "hosts"
+Loc ||--o{ Wx : "has forecasts"
+Sys ||--o{ Sim : "produces"
+Sys ||--o{ Alert : "receives"
+Sim ||--o{ Comp : "compared in"
+@enduml
