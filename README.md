@@ -22,3 +22,7 @@ A web and CLI data-aggregation platform that combines **PVGIS** solar radiation 
 - `documentation/diagram-as-code/mvc/` – PlantUML diagrams for MVC Architecture
 - `documentation/ai-logs/` – AI tool usage logs and verification notes
 - `layered/` & `mvc/` – Source code folders (Deliverable 2)
+
+## Work Distribution (Deliverable 1)
+- **Gabriel Danilov (`MOBpelinie`):** Repository setup, Software Requirements Specification (`srs-softeng26-E4.md`), Layered Architecture PlantUML diagrams, AI usage log.
+- **Luca-Alexandru Cornaciu (`Gonzales04`):** MVC Architecture PlantUML diagrams, GitHub Projects board & workflow management, PlantUML rendering verification, AI usage log.
