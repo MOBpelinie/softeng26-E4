@@ -1,0 +1,28 @@
+@startuml
+title UML State Diagram - SolarSystem & Weather Alert Lifecycle (Layered)
+
+[*] --> Draft : User enters location & PV parameters
+
+Draft --> ValidationFailed : Invalid parameters or unknown city
+ValidationFailed --> Draft : User corrects inputs
+
+Draft --> Simulating : Validated by SimulationService
+Simulating --> APIError : PVGIS / Open-Meteo timeout
+APIError --> Simulating : Retry request
+
+Simulating --> Simulated : YieldSimulation saved in PostgreSQL
+
+Simulated --> Saved : User saves system (is_saved = true)
+Simulated --> [*] : Ephemeral simulation discarded
+
+state Saved {
+  [*] --> Monitoring : System stored in database
+  Monitoring --> AlertActive : Forecast exceeds risk thresholds
+  AlertActive --> Monitoring : Conditions return to normal
+  Monitoring --> Updating : User edits parameters (PUT)
+  Updating --> Monitoring : Changes persisted
+}
+
+Saved --> Deleted : User deletes system (DELETE)
+Deleted --> [*]
+@enduml
