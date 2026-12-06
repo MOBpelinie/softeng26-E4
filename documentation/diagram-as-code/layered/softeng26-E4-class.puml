@@ -1,0 +1,91 @@
+@startuml
+title UML Class Diagram - Layered Architecture (FastAPI + PostgreSQL)
+
+package "Presentation Layer (API Routers & Clients)" {
+  class SimulationRouter {
+    + create_simulation(payload: SimulationRequest) : JSON
+  }
+  class ComparisonRouter {
+    + compare_scenarios(payload: ComparisonRequest) : JSON
+  }
+  class SystemRouter {
+    + list_systems() : JSON
+    + create_system(payload: SystemRequest) : JSON
+    + update_system(id: UUID, payload: SystemRequest) : JSON
+    + delete_system(id: UUID) : JSON
+    + get_system_alerts(id: UUID) : JSON
+  }
+}
+
+package "Business Logic Layer (Services)" {
+  class SimulationService {
+    + run_simulation(request: SimulationRequest) : YieldSimulation
+    + calculate_adjusted_yield(pvgis_data, forecast) : Float
+  }
+  class ComparisonService {
+    + compare(scenario_a, scenario_b, tariff: Float) : ScenarioComparison
+  }
+  class SystemService {
+    + get_all_systems() : List<SolarSystem>
+    + save_system(data: SystemRequest) : SolarSystem
+    + update_system(id: UUID, data: SystemRequest) : SolarSystem
+    + delete_system(id: UUID) : Boolean
+  }
+  class AlertService {
+    + evaluate_weather_risks(system: SolarSystem) : List<WeatherAlert>
+  }
+}
+
+package "Data Access Layer (Repositories)" {
+  class LocationRepository {
+    + find_or_create(city: String, lat: Float, lon: Float) : Location
+  }
+  class SolarSystemRepository {
+    + find_all() : List<SolarSystem>
+    + find_by_id(id: UUID) : SolarSystem
+    + save(system: SolarSystem) : SolarSystem
+    + delete(id: UUID) : void
+  }
+  class SimulationRepository {
+    + save(sim: YieldSimulation) : YieldSimulation
+    + find_by_system(system_id: UUID) : List<YieldSimulation>
+  }
+  class WeatherRepository {
+    + save_forecasts(forecasts: List<WeatherForecast>) : void
+    + save_alerts(alerts: List<WeatherAlert>) : void
+    + find_active_alerts(system_id: UUID) : List<WeatherAlert>
+  }
+}
+
+package "External Integration Layer" {
+  class PVGISClient {
+    + fetch_pv_calc(lat: Float, lon: Float, kwp: Float, tilt: Float, azimuth: Float, loss: Float) : Dict
+  }
+  class OpenMeteoClient {
+    + geocode_city(city_name: String) : Dict
+    + fetch_7day_forecast(lat: Float, lon: Float) : List<Dict>
+  }
+}
+
+SimulationRouter --> SimulationService
+ComparisonRouter --> ComparisonService
+SystemRouter --> SystemService
+SystemRouter --> AlertService
+
+SimulationService --> LocationRepository
+SimulationService --> SolarSystemRepository
+SimulationService --> SimulationRepository
+SimulationService --> WeatherRepository
+SimulationService --> PVGISClient
+SimulationService --> OpenMeteoClient
+
+ComparisonService --> SimulationService
+ComparisonService --> SimulationRepository
+
+SystemService --> SolarSystemRepository
+SystemService --> LocationRepository
+
+AlertService --> SolarSystemRepository
+AlertService --> WeatherRepository
+AlertService --> OpenMeteoClient
+@enduml
