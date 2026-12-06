@@ -24,3 +24,4 @@ To avoid blind copy-paste and ensure full consistency across the repository:
 * **Cross-Architecture Consistency Check:** Verified that entity names (`Location`, `SolarSystem`, `YieldSimulation`, `WeatherForecast`, `WeatherAlert`, `ScenarioComparison`) and REST endpoint paths (`/api/simulations`, `/api/comparisons`, `/api/systems`, `/api/systems/{id}/alerts`) match the SRS document and Layered architecture diagrams authored by Gabriel (`MOBpelinie`).
 * **MVC Separation Check:** Confirmed that the class diagram explicitly isolates `WebDesktopView`, `WebMobileView`, and `CLIView` from `Controllers` and `Models`.
 * **Syntax & Rendering Validation:** Rendered all 5 `.puml` files using PlantUML to verify zero syntax errors and clear visual layout.
+- **Repository & Board Verification:** Verified public repository visibility, GitHub Projects Kanban board completion, and contributor attribution on 2026-12-06.
