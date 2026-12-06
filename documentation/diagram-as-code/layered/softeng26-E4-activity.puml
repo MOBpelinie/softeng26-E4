@@ -1,0 +1,51 @@
+@startuml
+title UML Activity Diagram - Core Use Cases (Layered Architecture)
+
+start
+
+:User sends request via Web or CLI;
+
+if (Selected Action?) then (UC1: Simulate Yield)
+  :Validate PV parameters (kWp, tilt, azimuth, loss);
+  if (Valid input?) then (yes)
+    if (City name provided?) then (yes)
+      :Resolve coordinates via Open-Meteo Geocoding;
+    else (no)
+      :Use provided latitude and longitude;
+    endif
+    :Query PVGIS API for monthly/annual PV yield;
+    :Query Open-Meteo API for 7-day weather forecast;
+    :Compute adjusted 7-day and annual kWh output;
+    :Persist Location, SolarSystem, and YieldSimulation in PostgreSQL;
+    :Return JSON simulation result (201 Created);
+  else (no)
+    :Return validation error (400 Bad Request);
+  endif
+
+elseif (UC2: Compare Scenarios)
+  :Receive Scenario A, Scenario B, and electricity tariff;
+  :Fetch PVGIS yield metrics for both scenarios;
+  if (Both scenarios available?) then (yes)
+    :Compute annual kWh delta (%) and EUR savings;
+    :Store ScenarioComparison record in PostgreSQL;
+    :Return side-by-side comparison JSON (200 OK);
+  else (no)
+    :Return upstream error (503 Service Unavailable);
+  endif
+
+else (UC3: Saved Systems & Alerts)
+  :Perform CRUD operation on SolarSystem in PostgreSQL;
+  if (Weather alert check requested?) then (yes)
+    :Fetch 7-day forecast from Open-Meteo;
+    :Evaluate thresholds (clouds > 85%, wind > 60 km/h, storm code);
+    if (Threshold exceeded?) then (yes)
+      :Generate and save active WeatherAlert records;
+    else (no)
+      :Mark system weather status as Normal;
+    endif
+    :Return active alerts JSON (200 OK);
+  endif
+endif
+
+stop
+@enduml
