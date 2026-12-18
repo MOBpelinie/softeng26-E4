@@ -1,0 +1,42 @@
+@startuml
+title UML Deployment Diagram - Layered Architecture (softeng26-E4)
+
+node "Desktop Client" {
+  artifact "Web Browser\n(1280px+)" as DeskBrowser
+}
+
+node "Mobile Client" {
+  artifact "Smartphone Browser\n(360px-430px)" as MobBrowser
+}
+
+node "User Terminal" {
+  artifact "Python CLI\n(requests / httpx)" as CLI
+}
+
+node "Application Host (Local / Docker Compose)" {
+  node "Backend Container (Python / Uvicorn)" {
+    artifact "FastAPI Layered App\n(Port 8000)" as FastAPI
+    artifact "PVGIS Sample Cache\n(JSON fallback)" as Cache
+  }
+  node "Database Container" {
+    database "PostgreSQL\n(Port 5432)" as PG
+  }
+}
+
+cloud "External Internet Services" {
+  node "European Commission JRC" {
+    artifact "PVGIS API v5.3\n(re.jrc.ec.europa.eu)" as PVGIS
+  }
+  node "Open-Meteo Infrastructure" {
+    artifact "Forecast & Geocoding APIs\n(api.open-meteo.com)" as Meteo
+  }
+}
+
+DeskBrowser --> FastAPI : HTTP REST (JSON)
+MobBrowser --> FastAPI : HTTP REST (JSON)
+CLI --> FastAPI : HTTP REST (JSON)
+FastAPI --> PG : TCP / SQLAlchemy
+FastAPI --> Cache : Local File Read
+FastAPI --> PVGIS : HTTPS GET
+FastAPI --> Meteo : HTTPS GET
+@enduml
