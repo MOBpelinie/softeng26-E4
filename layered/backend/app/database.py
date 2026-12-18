@@ -2,9 +2,14 @@ import os
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-DATABASE_URL = os.getenv(
+raw_url = os.getenv(
     "DATABASE_URL",
-    "postgresql://solar:solar123@db:5432/solar_db",
+    "postgresql+psycopg2://solar:solar123@db:5432/solar_db",
+)
+DATABASE_URL = (
+    raw_url.replace("postgresql://", "postgresql+psycopg2://", 1)
+    if raw_url.startswith("postgresql://")
+    else raw_url
 )
 
 engine = create_engine(DATABASE_URL, pool_pre_ping=True)
