@@ -1,0 +1,15 @@
+{
+  "name": "Solar Estimator (Python + PostgreSQL)",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+  "forwardPorts": [8000, 5432],
+  "postCreateCommand": "pip install fastapi uvicorn sqlalchemy psycopg2-binary httpx pydantic pytest",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python"
+      ]
+    }
+  }
+}
