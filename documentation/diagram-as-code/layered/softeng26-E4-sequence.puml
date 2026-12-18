@@ -1,0 +1,62 @@
+@startuml
+title UML Sequence Diagram - UC1 (Simulate Yield) & UC3 (Weather Alerts)
+
+actor User
+participant "Web / CLI" as Client
+participant "REST Routers\n(Presentation)" as Router
+participant "SimulationService /\nAlertService (Business)" as Service
+participant "Repositories\n(Data Layer)" as Repo
+database "PostgreSQL" as DB
+participant "OpenMeteoClient" as Meteo
+participant "PVGISClient" as PVGIS
+
+== UC1: POST /api/simulations ==
+User -> Client : Submit location & PV parameters
+Client -> Router : POST /api/simulations (JSON)
+Router -> Router : Validate payload (Pydantic)
+alt Invalid parameters
+  Router --> Client : 400 Bad Request
+else Valid parameters
+  Router -> Service : run_simulation(request)
+  alt City name provided
+    Service -> Meteo : geocode_city(city_name)
+    Meteo --> Service : {lat, lon, country} or null
+    opt City not found
+      Service --> Router : NotFoundError
+      Router --> Client : 404 Not Found
+    end
+  end
+  Service -> PVGIS : fetch_pv_calc(lat, lon, kwp, tilt, azimuth, loss)
+  PVGIS --> Service : Monthly & annual kWh (or cached fallback)
+  Service -> Meteo : fetch_7day_forecast(lat, lon)
+  Meteo --> Service : 7-day radiation, clouds, wind, WMO code
+  Service -> Service : Compute adjusted 7-day yield
+  Service -> Repo : save location, system, simulation, forecasts
+  Repo -> DB : INSERT records
+  DB --> Repo : Saved rows
+  Repo --> Service : YieldSimulation
+  Service --> Router : SimulationResponse
+  Router --> Client : 201 Created (JSON)
+end
+
+== UC3: GET /api/systems/{id}/alerts ==
+User -> Client : Check weather alerts for system
+Client -> Router : GET /api/systems/{id}/alerts
+Router -> Service : evaluate_weather_risks(system_id)
+Service -> Repo : find_by_id(system_id)
+Repo -> DB : SELECT solar_system
+DB --> Repo : SolarSystem or null
+alt System not found
+  Service --> Router : NotFoundError
+  Router --> Client : 404 Not Found
+else System exists
+  Service -> Meteo : fetch_7day_forecast(lat, lon)
+  Meteo --> Service : 7-day forecast
+  Service -> Service : Check clouds > 85%, wind > 60 km/h, storm codes
+  Service -> Repo : save_alerts(alerts)
+  Repo -> DB : INSERT weather_alerts
+  DB --> Repo : OK
+  Service --> Router : SystemAlertsResponse
+  Router --> Client : 200 OK (JSON)
+end
+@enduml
