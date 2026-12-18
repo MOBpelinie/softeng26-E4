@@ -1,0 +1,60 @@
+@startuml softeng26-E4-component
+title Solar & Green Energy Estimator (MVC) - Component Diagram
+
+skinparam componentStyle rectangle
+
+package "View (Presentation Layer)" as view_pkg {
+  component "Desktop Web View\n(desktop.html + JS)" as DesktopView
+  component "Mobile Web View\n(mobile.html + JS)" as MobileView
+  component "CLI Client View\n(mvc/cli)" as CliView
+  component "Response Serializer / Templates\n(View Formatter)" as ViewFormatter
+}
+
+package "Controller (Routing & Orchestration)" as ctrl_pkg {
+  component "Health Controller\n(/api/health)" as HealthCtrl
+  component "System & Simulation Controller\n(UC1 / UC2 Endpoints)" as SimCtrl
+  component "Weather & Alert Controller\n(UC3 Endpoints)" as AlertCtrl
+}
+
+package "Model (Domain, Data & External Gateways)" as model_pkg {
+  component "SolarSystem & Simulation Model" as SimModel
+  component "WeatherForecast & Alert Model" as WeatherModel
+  component "PVGIS API Client" as PvgisClient
+  component "Open-Meteo API Client" as MeteoClient
+  component "PostgreSQL Repository\n(SQLAlchemy / psycopg)" as DbRepo
+}
+
+database "PostgreSQL DB" as PG
+cloud "PVGIS API\n(EU JRC)" as PVGIS
+cloud "Open-Meteo API" as OpenMeteo
+
+' View -> Controller (permitted)
+DesktopView --> SimCtrl : HTTP/JSON (UC1)
+DesktopView --> AlertCtrl : HTTP/JSON (UC3)
+MobileView --> SimCtrl : HTTP/JSON (UC1)
+MobileView --> AlertCtrl : HTTP/JSON (UC3)
+CliView --> HealthCtrl : HTTP/JSON
+CliView --> SimCtrl : HTTP/JSON (UC1, UC2)
+CliView --> AlertCtrl : HTTP/JSON (UC3)
+
+' Controller -> View (required)
+HealthCtrl --> ViewFormatter : formats response
+SimCtrl --> ViewFormatter : formats response
+AlertCtrl --> ViewFormatter : formats response
+
+' Controller -> Model (required)
+HealthCtrl --> DbRepo : ping
+SimCtrl --> SimModel : invokes domain logic
+AlertCtrl --> WeatherModel : invokes domain logic
+
+' Internal Model dependencies
+SimModel --> PvgisClient
+SimModel --> DbRepo
+WeatherModel --> MeteoClient
+WeatherModel --> DbRepo
+
+' External connections
+DbRepo --> PG : SQL
+PvgisClient --> PVGIS : HTTPS REST
+MeteoClient --> OpenMeteo : HTTPS REST
+@enduml

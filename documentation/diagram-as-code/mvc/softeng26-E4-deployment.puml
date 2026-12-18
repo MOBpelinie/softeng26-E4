@@ -1,0 +1,41 @@
+@startuml softeng26-E4-deployment
+title Solar & Green Energy Estimator (MVC) - Deployment Diagram
+
+node "Client Devices" {
+  node "Desktop Browser" {
+    artifact "desktop.html / desktop.js" as DeskApp
+  }
+  node "Smartphone Browser" {
+    artifact "mobile.html / mobile.js" as MobApp
+  }
+  node "User Terminal" {
+    artifact "mvc/cli (Python CLI)" as CliApp
+  }
+}
+
+node "Application Host (Local / Docker)" {
+  node "Uvicorn / FastAPI Server (MVC)" {
+    artifact "mvc/backend (Controllers + Models + Views)" as FastApiApp
+  }
+  node "Database Container / Service" {
+    database "PostgreSQL 16\n(softeng26_e4_mvc)" as PostgresDB
+  }
+}
+
+cloud "External Services" {
+  node "EU PVGIS Service" {
+    interface "PVGIS REST API" as PvgisApi
+  }
+  node "Open-Meteo Service" {
+    interface "Open-Meteo REST API" as MeteoApi
+  }
+}
+
+DeskApp --> FastApiApp : HTTPS / REST (JSON)
+MobApp --> FastApiApp : HTTPS / REST (JSON)
+CliApp --> FastApiApp : HTTP / REST (JSON)
+
+FastApiApp --> PostgresDB : TCP 5432 (SQL)
+FastApiApp --> PvgisApi : HTTPS GET
+FastApiApp --> MeteoApi : HTTPS GET
+@enduml

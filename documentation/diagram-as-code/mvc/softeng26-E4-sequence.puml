@@ -1,0 +1,48 @@
+@startuml softeng26-E4-sequence
+title Solar & Green Energy Estimator (MVC) - Sequence Diagrams (UC1 & UC3)
+
+actor User
+participant "Web / CLI View" as View
+participant "MVC Controller\n(FastAPI)" as Controller
+participant "Domain Model" as Model
+participant "External API\n(PVGIS / Open-Meteo)" as ExtAPI
+database "PostgreSQL" as DB
+
+== UC1: Estimate Solar Energy Yield ==
+User -> View : Enter location, kW, tilt, azimuth
+View -> Controller : POST /api/simulations
+activate Controller
+Controller -> Model : create_and_simulate(payload)
+activate Model
+Model -> DB : Save location & solar_system
+DB --> Model : system_id
+Model -> ExtAPI : GET PVGIS radiation data
+ExtAPI --> Model : Monthly & annual kWh yield
+Model -> DB : INSERT yield_simulation
+DB --> Model : simulation_id
+Model --> Controller : SimulationResult
+deactivate Model
+Controller -> View : Format JSON response (201 Created)
+deactivate Controller
+View --> User : Display monthly/annual kWh charts & summary
+
+== UC3: Check Weather Forecast & Generate Alerts ==
+User -> View : Request weather alerts for saved system
+View -> Controller : POST /api/systems/{id}/alerts/check
+activate Controller
+Controller -> Model : evaluate_weather_risks(system_id)
+activate Model
+Model -> DB : SELECT system + location coordinates
+DB --> Model : lat, lon
+Model -> ExtAPI : GET Open-Meteo 7-day forecast
+ExtAPI --> Model : cloud_cover, wind, temp, precip
+Model -> DB : INSERT weather_forecast
+Model -> Model : Apply threshold rules (storm, heat, low sun)
+Model -> DB : INSERT weather_alerts
+DB --> Model : alerts[]
+Model --> Controller : AlertList
+deactivate Model
+Controller -> View : Format JSON response (200 OK)
+deactivate Controller
+View --> User : Display active weather warnings
+@enduml

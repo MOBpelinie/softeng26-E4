@@ -1,0 +1,80 @@
+@startuml softeng26-E4-data-logical
+title Solar & Green Energy Estimator (MVC) - Logical/Physical Data Model (PostgreSQL)
+
+hide circle
+skinparam linetype ortho
+
+entity "locations" as locations {
+  * location_id : SERIAL <<PK>>
+  --
+  * name : VARCHAR(120) <<NOT NULL>>
+  * latitude : DECIMAL(9,6) <<NOT NULL, CHECK(-90..90)>>
+  * longitude : DECIMAL(9,6) <<NOT NULL, CHECK(-180..180)>>
+  timezone : VARCHAR(64) <<DEFAULT 'UTC'>>
+  created_at : TIMESTAMP <<DEFAULT CURRENT_TIMESTAMP>>
+}
+
+entity "solar_systems" as systems {
+  * system_id : SERIAL <<PK>>
+  --
+  * location_id : INTEGER <<FK, NOT NULL>>
+  * name : VARCHAR(120) <<NOT NULL>>
+  * peak_power_kw : DECIMAL(6,2) <<NOT NULL, CHECK(>0)>>
+  * tilt_deg : DECIMAL(5,2) <<NOT NULL, CHECK(0..90)>>
+  * azimuth_deg : DECIMAL(5,2) <<NOT NULL, CHECK(-180..180)>>
+  system_loss_pct : DECIMAL(5,2) <<DEFAULT 14.0, CHECK(0..100)>>
+  created_at : TIMESTAMP <<DEFAULT CURRENT_TIMESTAMP>>
+}
+
+entity "yield_simulations" as simulations {
+  * simulation_id : SERIAL <<PK>>
+  --
+  * system_id : INTEGER <<FK, NOT NULL>>
+  * annual_yield_kwh : DECIMAL(10,2) <<NOT NULL>>
+  * monthly_yield_json : JSONB <<NOT NULL>>
+  * data_source : VARCHAR(50) <<DEFAULT 'PVGIS'>>
+  simulated_at : TIMESTAMP <<DEFAULT CURRENT_TIMESTAMP>>
+}
+
+entity "scenario_comparisons" as comparisons {
+  * comparison_id : SERIAL <<PK>>
+  --
+  * simulation_a_id : INTEGER <<FK, NOT NULL>>
+  * simulation_b_id : INTEGER <<FK, NOT NULL>>
+  * delta_annual_kwh : DECIMAL(10,2) <<NOT NULL>>
+  * delta_percentage : DECIMAL(6,2) <<NOT NULL>>
+  created_at : TIMESTAMP <<DEFAULT CURRENT_TIMESTAMP>>
+}
+
+entity "weather_forecasts" as forecasts {
+  * forecast_id : SERIAL <<PK>>
+  --
+  * location_id : INTEGER <<FK, NOT NULL>>
+  * forecast_date : DATE <<NOT NULL>>
+  cloud_cover_pct : DECIMAL(5,2)
+  max_temp_c : DECIMAL(5,2)
+  wind_speed_kmh : DECIMAL(5,2)
+  precipitation_mm : DECIMAL(6,2)
+  fetched_at : TIMESTAMP <<DEFAULT CURRENT_TIMESTAMP>>
+}
+
+entity "weather_alerts" as alerts {
+  * alert_id : SERIAL <<PK>>
+  --
+  * system_id : INTEGER <<FK, NOT NULL>>
+  * forecast_id : INTEGER <<FK, NOT NULL>>
+  * alert_type : VARCHAR(50) <<NOT NULL>>
+  * severity : VARCHAR(20) <<NOT NULL, CHECK('LOW','MEDIUM','HIGH')>>
+  * message : TEXT <<NOT NULL>>
+  is_resolved : BOOLEAN <<DEFAULT FALSE>>
+  created_at : TIMESTAMP <<DEFAULT CURRENT_TIMESTAMP>>
+}
+
+locations ||--o{ systems : "hosts"
+systems ||--o{ simulations : "produces"
+simulations ||--o{ comparisons : "baseline (A)"
+simulations ||--o{ comparisons : "candidate (B)"
+locations ||--o{ forecasts : "receives"
+systems ||--o{ alerts : "triggers"
+forecasts ||--o{ alerts : "causes"
+@enduml
