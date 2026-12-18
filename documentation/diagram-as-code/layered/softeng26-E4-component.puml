@@ -1,0 +1,56 @@
+@startuml
+title UML Component Diagram - Layered Architecture (softeng26-E4)
+
+package "Clients" {
+  [Web Frontend\n(Responsive HTML/CSS/JS)] as Web
+  [Python CLI Client] as CLI
+}
+
+package "Presentation Layer" {
+  [FastAPI App & Exception Handlers] as App
+  [REST Routers\n(Simulations, Comparisons, Systems, Health)] as Routers
+  [Pydantic Request/Response Schemas] as Schemas
+}
+
+package "Business Logic Layer" {
+  [SimulationService] as SimSvc
+  [ComparisonService] as CompSvc
+  [SystemService] as SysSvc
+  [AlertService] as AlertSvc
+}
+
+package "Data & Integration Layer" {
+  [Repositories\n(SQLAlchemy ORM)] as Repos
+  [PVGISClient\n(v5.3 + Local Cache Fallback)] as PVGISClient
+  [OpenMeteoClient\n(Forecast & Geocoding)] as MeteoClient
+  database "PostgreSQL" as DB
+}
+
+cloud "External APIs" {
+  [PVGIS REST API] as PVGIS
+  [Open-Meteo API] as Meteo
+}
+
+Web --> App : HTTP/JSON
+CLI --> App : HTTP/JSON
+App --> Routers
+Routers ..> Schemas
+
+Routers --> SimSvc
+Routers --> CompSvc
+Routers --> SysSvc
+Routers --> AlertSvc
+
+SimSvc --> Repos
+SimSvc --> PVGISClient
+SimSvc --> MeteoClient
+CompSvc --> SimSvc
+CompSvc --> Repos
+SysSvc --> Repos
+AlertSvc --> Repos
+AlertSvc --> MeteoClient
+
+Repos --> DB : SQL
+PVGISClient --> PVGIS : HTTPS GET
+MeteoClient --> Meteo : HTTPS GET
+@enduml
