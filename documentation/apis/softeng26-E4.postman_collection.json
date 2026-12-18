@@ -1,0 +1,307 @@
+{
+  "info": {
+    "name": "Solar & Green Energy Estimator API (softeng26-E4)",
+    "description": "Shared REST API Postman Collection v2.1 for both Layered and MVC implementations of Team E4 (ECE NTUA Software Engineering). Integrates PVGIS and Open-Meteo.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000",
+      "type": "string"
+    },
+    {
+      "key": "systemId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Response has status, architecture, and database', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql('ok');",
+                  "    pm.expect(json).to.have.property('architecture');",
+                  "    pm.expect(json).to.have.property('database');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "health"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Simulations (UC1)",
+      "item": [
+        {
+          "name": "Run PV Yield Simulation & 7-Day Forecast",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Simulation contains annual_kwh and 7-day forecast', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('simulation_id');",
+                  "    pm.expect(json.annual_kwh).to.be.above(0);",
+                  "    pm.expect(json.forecast).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"peak_power_kwp\": 5.0,\n  \"tilt_angle\": 30.0,\n  \"azimuth_angle\": 0.0,\n  \"system_loss_pct\": 14.0,\n  \"location\": {\n    \"city_name\": \"Athens\",\n    \"latitude\": 37.9838,\n    \"longitude\": 23.7275\n  },\n  \"system_name\": \"Rooftop Test Athens\",\n  \"save_system\": false\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/simulations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "simulations"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Comparisons (UC2)",
+      "item": [
+        {
+          "name": "Compare Two PV Scenarios",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Comparison returns diff and recommendation', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('comparison_id');",
+                  "    pm.expect(json).to.have.property('annual_kwh_diff');",
+                  "    pm.expect(['A', 'B', 'equal']).to.include(json.recommended_scenario);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scenario_a\": {\n    \"peak_power_kwp\": 5.0,\n    \"tilt_angle\": 30.0,\n    \"azimuth_angle\": 0.0,\n    \"system_loss_pct\": 14.0,\n    \"location\": {\n      \"city_name\": \"Athens\",\n      \"latitude\": 37.9838,\n      \"longitude\": 23.7275\n    },\n    \"system_name\": \"South 5kWp\",\n    \"save_system\": false\n  },\n  \"scenario_b\": {\n    \"peak_power_kwp\": 8.0,\n    \"tilt_angle\": 35.0,\n    \"azimuth_angle\": -20.0,\n    \"system_loss_pct\": 14.0,\n    \"location\": {\n      \"city_name\": \"Athens\",\n      \"latitude\": 37.9838,\n      \"longitude\": 23.7275\n    },\n    \"system_name\": \"South-East 8kWp\",\n    \"save_system\": false\n  },\n  \"tariff_eur_kwh\": 0.22\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/comparisons",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "comparisons"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Systems & Alerts (UC3)",
+      "item": [
+        {
+          "name": "Create Saved PV System",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "var json = pm.response.json();",
+                  "if (json.system_id) {",
+                  "    pm.collectionVariables.set('systemId', json.system_id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Home Roof 5kWp\",\n  \"peak_power_kwp\": 5.0,\n  \"tilt_angle\": 30.0,\n  \"azimuth_angle\": 0.0,\n  \"system_loss_pct\": 14.0,\n  \"location\": {\n    \"city_name\": \"Athens\",\n    \"latitude\": 37.9838,\n    \"longitude\": 23.7275\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/systems",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "systems"]
+            }
+          }
+        },
+        {
+          "name": "List All Saved PV Systems",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Response is an array', function () {",
+                  "    pm.expect(pm.response.json()).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/systems",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "systems"]
+            }
+          }
+        },
+        {
+          "name": "Update Saved PV System",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Home Roof 6kWp Updated\",\n  \"peak_power_kwp\": 6.0,\n  \"tilt_angle\": 32.0,\n  \"azimuth_angle\": 5.0,\n  \"system_loss_pct\": 12.0,\n  \"location\": {\n    \"city_name\": \"Athens\",\n    \"latitude\": 37.9838,\n    \"longitude\": 23.7275\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/systems/{{systemId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "systems", "{{systemId}}"]
+            }
+          }
+        },
+        {
+          "name": "Get Weather Alerts for Saved System",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Contains weather_status and active_alerts', function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(['normal', 'warning', 'critical']).to.include(json.weather_status);",
+                  "    pm.expect(json.active_alerts).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/systems/{{systemId}}/alerts",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "systems", "{{systemId}}", "alerts"]
+            }
+          }
+        },
+        {
+          "name": "Delete Saved PV System",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 204', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/systems/{{systemId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "systems", "{{systemId}}"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
