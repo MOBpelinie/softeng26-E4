@@ -1,0 +1,543 @@
+openapi: 3.0.3
+info:
+  title: Solar & Green Energy Estimator API
+  version: 1.0.0
+  description: >
+    Shared REST API contract for both Layered and MVC implementations
+    of Team E4 (softeng26-E4), ECE NTUA Software Engineering.
+    Integrates PVGIS (PVcalc) and Open-Meteo (Forecast & Geocoding).
+
+servers:
+  - url: http://localhost:8000
+    description: Local FastAPI development server
+
+tags:
+  - name: Health
+    description: Service readiness check
+  - name: Simulations
+    description: UC1 - Calculate solar yield and 7-day forecast
+  - name: Comparisons
+    description: UC2 - Compare two PV scenarios
+  - name: Systems
+    description: UC3 - Manage saved PV systems and weather alerts
+
+paths:
+  /api/health:
+    get:
+      tags: [Health]
+      summary: Check API and database health
+      operationId: healthCheck
+      responses:
+        "200":
+          description: Service is running
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, architecture, database]
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  architecture:
+                    type: string
+                    example: layered
+                  database:
+                    type: string
+                    example: connected
+
+  /api/simulations:
+    post:
+      tags: [Simulations]
+      summary: Run PV yield simulation and 7-day weather forecast (UC1)
+      operationId: createSimulation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SimulationRequest"
+      responses:
+        "201":
+          description: Simulation computed and stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SimulationResponse"
+        "400":
+          description: Invalid PV parameters or missing location fields
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: City could not be resolved via Open-Meteo Geocoding
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: External API (PVGIS or Open-Meteo) unavailable or timed out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/comparisons:
+    post:
+      tags: [Comparisons]
+      summary: Compare two PV scenarios side by side (UC2)
+      operationId: compareScenarios
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ComparisonRequest"
+      responses:
+        "200":
+          description: Scenario comparison computed and saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComparisonResponse"
+        "400":
+          description: Invalid scenario parameters or tariff
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Referenced simulation/city not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: PVGIS API unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/systems:
+    get:
+      tags: [Systems]
+      summary: List all saved PV systems (UC3)
+      operationId: listSystems
+      responses:
+        "200":
+          description: List of saved solar systems
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SolarSystemResponse"
+    post:
+      tags: [Systems]
+      summary: Create and save a PV system configuration (UC3)
+      operationId: createSystem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SolarSystemRequest"
+      responses:
+        "201":
+          description: Solar system saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SolarSystemResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: City not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/systems/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      tags: [Systems]
+      summary: Update a saved PV system (UC3)
+      operationId: updateSystem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SolarSystemRequest"
+      responses:
+        "200":
+          description: Solar system updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SolarSystemResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Solar system not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      tags: [Systems]
+      summary: Delete a saved PV system (UC3)
+      operationId: deleteSystem
+      responses:
+        "204":
+          description: Solar system deleted
+        "404":
+          description: Solar system not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/systems/{id}/alerts:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [Systems]
+      summary: Evaluate 7-day forecast and return weather alerts for a saved system (UC3)
+      operationId: getSystemAlerts
+      responses:
+        "200":
+          description: Weather risk alerts and status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SystemAlertsResponse"
+        "404":
+          description: Solar system not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Open-Meteo API unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  schemas:
+    LocationInput:
+      type: object
+      description: Provide either city_name or both latitude and longitude.
+      properties:
+        city_name:
+          type: string
+          example: Athens
+        latitude:
+          type: number
+          format: float
+          minimum: -90
+          maximum: 90
+          example: 37.9838
+        longitude:
+          type: number
+          format: float
+          minimum: -180
+          maximum: 180
+          example: 23.7275
+
+    LocationResponse:
+      type: object
+      required: [location_id, latitude, longitude]
+      properties:
+        location_id:
+          type: string
+          format: uuid
+        city_name:
+          type: string
+          nullable: true
+        country:
+          type: string
+          nullable: true
+        latitude:
+          type: number
+          format: float
+        longitude:
+          type: number
+          format: float
+
+    PVParameters:
+      type: object
+      required: [peak_power_kwp, tilt_angle, azimuth_angle, system_loss_pct]
+      properties:
+        peak_power_kwp:
+          type: number
+          format: float
+          exclusiveMinimum: 0
+          example: 5.0
+        tilt_angle:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 90
+          example: 30.0
+        azimuth_angle:
+          type: number
+          format: float
+          minimum: -180
+          maximum: 180
+          example: 0.0
+        system_loss_pct:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 50
+          example: 14.0
+
+    SimulationRequest:
+      allOf:
+        - $ref: "#/components/schemas/PVParameters"
+        - type: object
+          required: [location]
+          properties:
+            location:
+              $ref: "#/components/schemas/LocationInput"
+            system_name:
+              type: string
+              example: Rooftop Test Athens
+            save_system:
+              type: boolean
+              default: false
+
+    WeatherDay:
+      type: object
+      required:
+        - forecast_date
+        - cloud_cover_pct
+        - wind_speed_kmh
+        - shortwave_radiation
+        - weather_code
+      properties:
+        forecast_date:
+          type: string
+          format: date
+        cloud_cover_pct:
+          type: number
+          format: float
+        wind_speed_kmh:
+          type: number
+          format: float
+        shortwave_radiation:
+          type: number
+          format: float
+        weather_code:
+          type: integer
+        estimated_kwh:
+          type: number
+          format: float
+
+    SimulationResponse:
+      type: object
+      required:
+        - simulation_id
+        - system_id
+        - location
+        - annual_kwh
+        - monthly_kwh
+        - avg_daily_irradiation
+        - adjusted_7day_kwh
+        - forecast
+        - simulated_at
+      properties:
+        simulation_id:
+          type: string
+          format: uuid
+        system_id:
+          type: string
+          format: uuid
+        location:
+          $ref: "#/components/schemas/LocationResponse"
+        annual_kwh:
+          type: number
+          format: float
+        monthly_kwh:
+          type: object
+          additionalProperties:
+            type: number
+            format: float
+        avg_daily_irradiation:
+          type: number
+          format: float
+        adjusted_7day_kwh:
+          type: number
+          format: float
+        forecast:
+          type: array
+          items:
+            $ref: "#/components/schemas/WeatherDay"
+        simulated_at:
+          type: string
+          format: date-time
+
+    ComparisonRequest:
+      type: object
+      required: [scenario_a, scenario_b]
+      properties:
+        scenario_a:
+          $ref: "#/components/schemas/SimulationRequest"
+        scenario_b:
+          $ref: "#/components/schemas/SimulationRequest"
+        tariff_eur_kwh:
+          type: number
+          format: float
+          minimum: 0
+          default: 0.22
+          example: 0.22
+
+    ComparisonResponse:
+      type: object
+      required:
+        - comparison_id
+        - scenario_a
+        - scenario_b
+        - tariff_eur_kwh
+        - annual_kwh_diff
+        - annual_pct_diff
+        - annual_savings_diff_eur
+        - recommended_scenario
+        - created_at
+      properties:
+        comparison_id:
+          type: string
+          format: uuid
+        scenario_a:
+          $ref: "#/components/schemas/SimulationResponse"
+        scenario_b:
+          $ref: "#/components/schemas/SimulationResponse"
+        tariff_eur_kwh:
+          type: number
+          format: float
+        annual_kwh_diff:
+          type: number
+          format: float
+        annual_pct_diff:
+          type: number
+          format: float
+        annual_savings_diff_eur:
+          type: number
+          format: float
+        recommended_scenario:
+          type: string
+          enum: [A, B, equal]
+        created_at:
+          type: string
+          format: date-time
+
+    SolarSystemRequest:
+      allOf:
+        - $ref: "#/components/schemas/PVParameters"
+        - type: object
+          required: [name, location]
+          properties:
+            name:
+              type: string
+              minLength: 1
+              maxLength: 120
+              example: Home Roof 5kWp
+            location:
+              $ref: "#/components/schemas/LocationInput"
+
+    SolarSystemResponse:
+      allOf:
+        - $ref: "#/components/schemas/PVParameters"
+        - type: object
+          required: [system_id, name, is_saved, location, created_at]
+          properties:
+            system_id:
+              type: string
+              format: uuid
+            name:
+              type: string
+            is_saved:
+              type: boolean
+            location:
+              $ref: "#/components/schemas/LocationResponse"
+            created_at:
+              type: string
+              format: date-time
+
+    WeatherAlertResponse:
+      type: object
+      required:
+        - alert_id
+        - system_id
+        - severity
+        - alert_type
+        - message
+        - triggered_at
+        - is_active
+      properties:
+        alert_id:
+          type: string
+          format: uuid
+        system_id:
+          type: string
+          format: uuid
+        severity:
+          type: string
+          enum: [low, medium, high]
+        alert_type:
+          type: string
+          example: HIGH_WIND
+        message:
+          type: string
+        triggered_at:
+          type: string
+          format: date-time
+        is_active:
+          type: boolean
+
+    SystemAlertsResponse:
+      type: object
+      required: [system_id, weather_status, active_alerts]
+      properties:
+        system_id:
+          type: string
+          format: uuid
+        weather_status:
+          type: string
+          enum: [normal, warning, critical]
+        active_alerts:
+          type: array
+          items:
+            $ref: "#/components/schemas/WeatherAlertResponse"
+
+    ErrorResponse:
+      type: object
+      required: [detail]
+      properties:
+        detail:
+          type: string
