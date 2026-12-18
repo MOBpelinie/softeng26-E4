@@ -1,0 +1,80 @@
+@startuml
+title Logical / Physical Data Model (PostgreSQL) - Team E4 (Layered)
+
+entity "locations" as locations {
+  * location_id : UUID <<PK>>
+  --
+  city_name : VARCHAR(120)
+  country : VARCHAR(100)
+  * latitude : DOUBLE PRECISION
+  * longitude : DOUBLE PRECISION
+  --
+  UNIQUE(latitude, longitude)
+}
+
+entity "solar_systems" as solar_systems {
+  * system_id : UUID <<PK>>
+  --
+  * location_id : UUID <<FK>>
+  * name : VARCHAR(120)
+  * peak_power_kwp : DOUBLE PRECISION
+  * tilt_angle : DOUBLE PRECISION
+  * azimuth_angle : DOUBLE PRECISION
+  * system_loss_pct : DOUBLE PRECISION
+  * is_saved : BOOLEAN DEFAULT FALSE
+  * created_at : TIMESTAMPTZ
+}
+
+entity "yield_simulations" as yield_simulations {
+  * simulation_id : UUID <<PK>>
+  --
+  * system_id : UUID <<FK>>
+  * annual_kwh : DOUBLE PRECISION
+  * monthly_kwh_json : JSONB
+  * avg_daily_irradiation : DOUBLE PRECISION
+  * adjusted_7day_kwh : DOUBLE PRECISION
+  * simulated_at : TIMESTAMPTZ
+}
+
+entity "weather_forecasts" as weather_forecasts {
+  * forecast_id : UUID <<PK>>
+  --
+  * location_id : UUID <<FK>>
+  * forecast_date : DATE
+  * cloud_cover_pct : DOUBLE PRECISION
+  * wind_speed_kmh : DOUBLE PRECISION
+  * shortwave_radiation : DOUBLE PRECISION
+  * weather_code : INTEGER
+}
+
+entity "weather_alerts" as weather_alerts {
+  * alert_id : UUID <<PK>>
+  --
+  * system_id : UUID <<FK>>
+  * severity : VARCHAR(20)
+  * alert_type : VARCHAR(50)
+  * message : TEXT
+  * triggered_at : TIMESTAMPTZ
+  * is_active : BOOLEAN DEFAULT TRUE
+}
+
+entity "scenario_comparisons" as scenario_comparisons {
+  * comparison_id : UUID <<PK>>
+  --
+  * simulation_a_id : UUID <<FK>>
+  * simulation_b_id : UUID <<FK>>
+  * tariff_eur_kwh : DOUBLE PRECISION
+  * annual_kwh_diff : DOUBLE PRECISION
+  * annual_pct_diff : DOUBLE PRECISION
+  * annual_savings_diff_eur : DOUBLE PRECISION
+  * recommended_scenario : VARCHAR(10)
+  * created_at : TIMESTAMPTZ
+}
+
+locations ||--o{ solar_systems : "hosts"
+locations ||--o{ weather_forecasts : "has"
+solar_systems ||--o{ yield_simulations : "generates"
+solar_systems ||--o{ weather_alerts : "triggers"
+yield_simulations ||--o{ scenario_comparisons : "scenario_a"
+yield_simulations ||--o{ scenario_comparisons : "scenario_b"
+@enduml
